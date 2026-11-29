@@ -1,437 +1,276 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-bs-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Shohag Shop — EMI calculator</title>
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem("shohag_shop_theme");
+        var prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var isDark = saved === "dark" ? true : (saved === "light" ? false : prefersDark);
+        document.documentElement.setAttribute("data-bs-theme", isDark ? "dark" : "light");
+      } catch (e) {}
+    })();
+  </script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+  <script src="https://unpkg.com/@vueuse/shared/index.iife.min.js"></script>
+  <script src="https://unpkg.com/@vueuse/core/index.iife.min.js"></script>
   <style>
-    :root {
+    :root,
+    [data-bs-theme="light"] {
       --bg-canvas: #EEF1F4;
       --bg-sheet: #FFFFFF;
       --bg-drawer: #F7F9F8;
       --ink-primary: #0F241D;
       --ink-muted: #52635D;
       --accent-brand: #0B6E4F;
+      --accent-btn-bg: #0B6E4F;
+      --accent-btn-hover: #095A40;
       --accent-soft: #E3F2EC;
       --border-line: #D5DDD9;
-      --danger: #B42318;
+      --divider-row: #EEF2F0;
+      --receipt-divider: rgba(11, 110, 79, 0.16);
+      --placeholder-ink: #9AA7A2;
+      --danger-ink: #B42318;
       --danger-soft: #FEF3F2;
+      --sheet-shadow: 0 2px 10px rgba(15, 36, 29, 0.05);
+      --bs-body-font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --bs-body-color: var(--ink-primary);
+      --bs-body-bg: var(--bg-canvas);
+      --bs-primary: var(--accent-brand);
+      --bs-border-color: var(--border-line);
     }
 
-    *,
-    *::before,
-    *::after {
-      box-sizing: border-box;
+    [data-bs-theme="dark"] {
+      --bg-canvas: #0E1513;
+      --bg-sheet: #16201D;
+      --bg-drawer: #1C2925;
+      --ink-primary: #ECF3F0;
+      --ink-muted: #98ADA6;
+      --accent-brand: #34B387;
+      --accent-btn-bg: #15805D;
+      --accent-btn-hover: #1A966E;
+      --accent-soft: #132B24;
+      --border-line: #283A34;
+      --divider-row: #21312C;
+      --receipt-divider: rgba(52, 179, 135, 0.2);
+      --placeholder-ink: #647A73;
+      --danger-ink: #F97066;
+      --danger-soft: #2E1918;
+      --sheet-shadow: 0 2px 14px rgba(0, 0, 0, 0.35);
+      --bs-body-color: var(--ink-primary);
+      --bs-body-bg: var(--bg-canvas);
+      --bs-primary: var(--accent-brand);
+      --bs-border-color: var(--border-line);
+    }
+
+    [v-cloak] {
+      display: none;
     }
 
     html,
     body {
-      margin: 0;
-      padding: 0;
       min-height: 100%;
       background-color: var(--bg-canvas);
       color: var(--ink-primary);
-      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       -webkit-font-smoothing: antialiased;
       -webkit-tap-highlight-color: transparent;
     }
 
     body {
-      display: flex;
-      justify-content: center;
-      align-items: flex-start;
       padding: max(12px, env(safe-area-inset-top)) 12px max(24px, env(safe-area-inset-bottom));
     }
 
-    .sheet {
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .calc-sheet {
       width: 100%;
       max-width: 440px;
       background-color: var(--bg-sheet);
       border: 1px solid var(--border-line);
       border-radius: 16px;
       overflow: hidden;
-      box-shadow: 0 2px 10px rgba(15, 36, 29, 0.05);
+      box-shadow: var(--sheet-shadow);
     }
 
-    .header {
-      display: flex;
+    .brand-badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 10px;
+      background-color: var(--accent-soft);
+      color: var(--accent-brand);
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 15px 18px 12px;
+      justify-content: center;
+      font-size: 18px;
+      flex-shrink: 0;
+    }
+
+    .sheet-header {
+      padding: 14px 18px 12px;
       border-bottom: 1px solid var(--border-line);
     }
 
-    .brand-title {
-      margin: 0;
-      font-size: 18px;
-      font-weight: 700;
-      letter-spacing: -0.015em;
-      line-height: 1.2;
-      color: var(--ink-primary);
-    }
-
-    .brand-subtitle {
-      margin: 2px 0 0;
-      font-size: 13px;
-      font-weight: 500;
-      color: var(--ink-muted);
-      line-height: 1.2;
-    }
-
-    .header-actions {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-
-    .icon-btn {
-      appearance: none;
-      background: transparent;
-      border: 1px solid var(--border-line);
-      border-radius: 8px;
-      color: var(--ink-muted);
+    .btn-header-icon {
       width: 36px;
       height: 36px;
       padding: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      border-color: var(--border-line);
+      color: var(--ink-muted);
+      border-radius: 8px;
+      background-color: transparent;
     }
 
-    .icon-btn svg {
-      width: 18px;
-      height: 18px;
-      display: block;
-    }
-
-    .icon-btn:hover {
+    .btn-header-icon:hover {
       background-color: var(--bg-canvas);
       color: var(--ink-primary);
+      border-color: var(--border-line);
     }
 
-    .icon-btn[aria-expanded="true"] {
+    .btn-header-icon.is-open {
       background-color: var(--accent-soft);
       border-color: var(--accent-brand);
       color: var(--accent-brand);
     }
 
-    .reset-btn {
-      appearance: none;
-      background: transparent;
-      border: 1px solid var(--border-line);
-      border-radius: 8px;
+    .btn-header-reset {
+      height: 36px;
+      border-color: var(--border-line);
       color: var(--ink-muted);
-      font-family: inherit;
+      border-radius: 8px;
       font-size: 13px;
       font-weight: 600;
-      padding: 0 12px;
-      height: 36px;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+      padding: 0 11px;
+      background-color: transparent;
     }
 
-    .reset-btn:hover {
+    .btn-header-reset:hover {
       background-color: var(--bg-canvas);
       color: var(--ink-primary);
+      border-color: var(--border-line);
     }
 
-    .reset-btn:active,
-    .icon-btn:active {
-      background-color: var(--border-line);
-    }
-
-    .reset-btn:focus-visible,
-    .icon-btn:focus-visible,
-    .seg-btn:focus-visible,
-    .amount-input:focus-visible,
-    .settings-input:focus-visible,
-    .settings-btn:focus-visible {
-      outline: 2px solid var(--accent-brand);
-      outline-offset: 2px;
-    }
-
-    /* Internal settings drawer */
-    .settings-panel {
+    .settings-drawer {
       background-color: var(--bg-drawer);
       border-bottom: 1px solid var(--border-line);
       padding: 14px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
     }
 
-    .settings-panel[hidden] {
-      display: none;
-    }
-
-    .settings-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .settings-title {
-      margin: 0;
-      font-size: 13.5px;
-      font-weight: 700;
-      color: var(--ink-primary);
-    }
-
-    .settings-note {
-      font-size: 12px;
-      font-weight: 500;
-      color: var(--ink-muted);
-    }
-
-    .settings-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .settings-row-label {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-    }
-
-    .settings-row-label strong {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink-primary);
-    }
-
-    .settings-row-label span {
-      font-size: 12px;
-      color: var(--ink-muted);
-    }
-
-    .mini-input-wrap {
-      display: inline-flex;
-      align-items: center;
-      background-color: var(--bg-sheet);
+    .mini-input-group {
       border: 1.5px solid var(--border-line);
       border-radius: 8px;
-      padding: 0 8px;
+      background-color: var(--bg-sheet);
+      overflow: hidden;
       height: 36px;
-      gap: 4px;
     }
 
-    .mini-input-wrap:focus-within {
+    .mini-input-group:focus-within {
       border-color: var(--accent-brand);
     }
 
-    .settings-input {
-      width: 46px;
+    .mini-input-group .form-control {
       border: 0;
-      background: transparent;
-      color: var(--ink-primary);
-      font-family: inherit;
+      box-shadow: none;
       font-size: 14px;
       font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-      padding: 4px 0;
+      padding: 4px 6px 4px 8px;
+      color: var(--ink-primary);
+      background-color: transparent;
     }
 
-    .settings-input:focus-visible {
-      outline: none;
-    }
-
-    .mini-suffix {
+    .mini-input-group .input-group-text {
+      border: 0;
+      background-color: transparent;
+      color: var(--ink-muted);
       font-size: 12.5px;
       font-weight: 600;
-      color: var(--ink-muted);
-      user-select: none;
+      padding: 0 8px 0 2px;
     }
 
-    .rates-editor-block {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .rates-editor-label {
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink-primary);
-    }
-
-    .rates-editor-grid {
+    .rates-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 8px;
     }
 
-    .rate-item {
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .rate-item label {
-      font-size: 11.5px;
+    .btn-brand {
+      background-color: var(--accent-btn-bg);
+      border-color: var(--accent-btn-bg);
+      color: #FFFFFF;
       font-weight: 600;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .rate-item .mini-input-wrap {
-      width: 100%;
-      justify-content: space-between;
-    }
-
-    .rate-item .settings-input {
-      width: 100%;
-      min-width: 0;
-      text-align: left;
-    }
-
-    .settings-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 4px;
-    }
-
-    .settings-btn {
-      appearance: none;
-      border-radius: 8px;
-      font-family: inherit;
       font-size: 13px;
-      font-weight: 600;
-      height: 34px;
-      padding: 0 12px;
-      cursor: pointer;
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
     }
 
-    .settings-btn-ghost {
-      background: transparent;
-      border: 1px solid var(--border-line);
-      color: var(--ink-muted);
-    }
-
-    .settings-btn-ghost:hover {
-      background-color: var(--bg-sheet);
-      color: var(--ink-primary);
-    }
-
-    .settings-btn-primary {
-      background-color: var(--accent-brand);
-      border: 1px solid var(--accent-brand);
+    .btn-brand:hover,
+    .btn-brand:active {
+      background-color: var(--accent-btn-hover);
+      border-color: var(--accent-btn-hover);
       color: #FFFFFF;
     }
 
-    .settings-btn-primary:hover {
-      filter: brightness(1.06);
-    }
-
-    /* Main controls */
-    .controls {
+    .controls-section {
       padding: 14px 18px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
     }
 
-    .field {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .field-top {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .field-label {
-      font-size: 14px;
-      font-weight: 600;
-      color: var(--ink-primary);
-      line-height: 1.3;
-    }
-
-    .field-hint {
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-      min-height: 16px;
-    }
-
-    .input-wrap {
-      display: flex;
-      align-items: center;
+    .amount-group {
       border: 1.5px solid var(--border-line);
       border-radius: 10px;
       background-color: var(--bg-sheet);
-      padding: 0 12px;
       min-height: 48px;
+      overflow: hidden;
       transition: border-color 0.15s ease;
     }
 
-    .input-wrap:focus-within {
+    .amount-group:focus-within {
       border-color: var(--accent-brand);
     }
 
-    .input-wrap.is-error {
-      border-color: var(--danger);
+    .amount-group.is-error {
+      border-color: var(--danger-ink);
       background-color: var(--danger-soft);
     }
 
-    .currency-prefix {
-      font-size: 18px;
-      font-weight: 600;
-      color: var(--ink-muted);
-      margin-right: 8px;
-      user-select: none;
-    }
-
-    .amount-input {
-      width: 100%;
+    .amount-group .input-group-text {
       border: 0;
       background: transparent;
+      color: var(--ink-muted);
+      font-size: 18px;
+      font-weight: 600;
+      padding-left: 12px;
+      padding-right: 6px;
+    }
+
+    .amount-group .form-control {
+      border: 0;
+      box-shadow: none;
+      background: transparent;
       color: var(--ink-primary);
-      font-family: inherit;
       font-size: 20px;
       font-weight: 600;
-      font-variant-numeric: tabular-nums;
-      padding: 10px 0;
-      min-width: 0;
+      padding: 8px 12px 8px 4px;
     }
 
-    .amount-input:focus-visible {
-      outline: none;
-    }
-
-    .amount-input::placeholder {
-      color: #9AA7A2;
+    .amount-group .form-control::placeholder {
+      color: var(--placeholder-ink);
       font-weight: 500;
     }
 
-    .error-msg {
-      margin: 0;
+    .error-text {
+      color: var(--danger-ink);
       font-size: 12.5px;
       font-weight: 500;
-      color: var(--danger);
-      line-height: 1.3;
-    }
-
-    .error-msg[hidden] {
-      display: none;
     }
 
     .month-grid {
@@ -440,99 +279,54 @@
       gap: 6px;
     }
 
-    .seg-btn {
+    .month-btn {
       appearance: none;
       background-color: var(--bg-sheet);
       border: 1.5px solid var(--border-line);
       border-radius: 10px;
       color: var(--ink-primary);
-      font-family: inherit;
-      font-variant-numeric: tabular-nums;
-      cursor: pointer;
+      min-height: 48px;
+      padding: 6px 2px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       gap: 2px;
-      min-height: 52px;
-      padding: 6px 2px;
+      cursor: pointer;
       transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
     }
 
-    .seg-btn-num {
+    .month-btn:hover {
+      border-color: var(--accent-brand);
+    }
+
+    .month-btn[aria-pressed="true"] {
+      background-color: var(--accent-btn-bg);
+      border-color: var(--accent-btn-bg);
+      color: #FFFFFF;
+    }
+
+    .month-btn-num {
       font-size: 15px;
       font-weight: 700;
       line-height: 1.1;
     }
 
-    .seg-btn-rate {
-      display: none;
+    .month-btn-rate {
       font-size: 11px;
       font-weight: 500;
       color: var(--ink-muted);
       line-height: 1.1;
     }
 
-    #selectedRateHint {
-      display: none;
-    }
-
-    .sheet.settings-open .seg-btn-rate {
-      display: block;
-    }
-
-    .sheet.settings-open #selectedRateHint {
-      display: inline;
-    }
-
-    .seg-btn:hover {
-      border-color: var(--accent-brand);
-    }
-
-    .seg-btn[aria-pressed="true"] {
-      background-color: var(--accent-brand);
-      border-color: var(--accent-brand);
-      color: #FFFFFF;
-    }
-
-    .seg-btn[aria-pressed="true"] .seg-btn-rate {
+    .month-btn[aria-pressed="true"] .month-btn-rate {
       color: rgba(255, 255, 255, 0.85);
     }
 
-    /* Receipt summary */
-    .receipt {
+    .receipt-section {
       background-color: var(--accent-soft);
       border-top: 2px dashed var(--border-line);
       padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      gap: 11px;
-    }
-
-    .hero-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .hero-label {
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-
-    .hero-title {
-      font-size: 15px;
-      font-weight: 600;
-      color: var(--ink-primary);
-    }
-
-    .hero-sub {
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
     }
 
     .hero-value {
@@ -540,141 +334,30 @@
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--accent-brand);
-      font-variant-numeric: tabular-nums;
-      text-align: right;
       line-height: 1.1;
     }
 
-    .secondary-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 14px;
-      color: var(--ink-primary);
-      font-variant-numeric: tabular-nums;
+    .receipt-divider {
+      border-top: 1px solid var(--receipt-divider);
     }
 
-    .secondary-row span {
-      font-weight: 500;
-      color: var(--ink-muted);
-    }
-
-    .secondary-row strong {
-      font-size: 16px;
-      font-weight: 700;
-      color: var(--ink-primary);
-    }
-
-    .total-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(11, 110, 79, 0.18);
-    }
-
-    .total-label {
-      font-size: 14.5px;
-      font-weight: 600;
-      color: var(--ink-primary);
-    }
-
-    .total-value {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--ink-primary);
-      font-variant-numeric: tabular-nums;
-      text-align: right;
-    }
-
-    .breakdown {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      padding-top: 10px;
-      border-top: 1px solid rgba(11, 110, 79, 0.14);
-    }
-
-    .breakdown-row {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      font-size: 13px;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .breakdown-row strong {
-      font-weight: 600;
-      color: var(--ink-primary);
-    }
-
-    /* Monthly EMI list */
     .schedule-section {
       padding: 14px 18px 18px;
       border-top: 1px solid var(--border-line);
       background-color: var(--bg-sheet);
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .schedule-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 8px;
-    }
-
-    .schedule-title {
-      margin: 0;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--ink-primary);
-    }
-
-    .schedule-count {
-      font-size: 12.5px;
-      font-weight: 500;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .schedule-list {
-      list-style: none;
-      margin: 0;
-      padding: 0;
-      display: flex;
-      flex-direction: column;
     }
 
     .schedule-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
       padding: 9px 0;
-      border-bottom: 1px solid #EEF2F0;
+      border-bottom: 1px solid var(--divider-row);
       font-size: 14px;
-      font-variant-numeric: tabular-nums;
     }
 
     .schedule-item:last-child {
       border-bottom: 0;
     }
 
-    .schedule-month {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--ink-primary);
-      font-weight: 500;
-    }
-
-    .schedule-tag {
+    .last-pill {
       font-size: 11.5px;
       font-weight: 600;
       color: var(--accent-brand);
@@ -683,31 +366,14 @@
       padding: 2px 8px;
     }
 
-    .schedule-amount {
-      font-weight: 700;
-      color: var(--ink-primary);
-    }
-
-    .schedule-item.is-last .schedule-amount {
-      color: var(--accent-brand);
-    }
-
-    .schedule-footer {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      padding-top: 10px;
-      border-top: 1px solid var(--border-line);
-      font-size: 13px;
-      color: var(--ink-muted);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .schedule-footer strong {
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--ink-primary);
+    .btn-header-icon:focus-visible,
+    .btn-header-reset:focus-visible,
+    .month-btn:focus-visible,
+    .btn-brand:focus-visible,
+    .btn-outline-secondary:focus-visible {
+      outline: 2px solid var(--accent-brand);
+      outline-offset: 2px;
+      box-shadow: none;
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -719,242 +385,279 @@
     }
   </style>
 </head>
-<body>
-  <main class="sheet" aria-label="EMI calculator">
-    <header class="header">
-      <div>
-        <h1 class="brand-title">Shohag Shop</h1>
-        <p class="brand-subtitle">EMI calculator</p>
-      </div>
-      <div class="header-actions">
-        <button
-          type="button"
-          class="icon-btn"
-          id="settingsBtn"
-          aria-expanded="false"
-          aria-controls="settingsPanel"
-          aria-label="Internal settings"
-          title="Internal settings"
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="3"></circle>
-            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.79 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-          </svg>
-        </button>
-        <button type="button" class="reset-btn" id="resetBtn">Reset</button>
-      </div>
-    </header>
-
-    <section class="settings-panel" id="settingsPanel" aria-label="Internal settings" hidden>
-      <div class="settings-head">
-        <h2 class="settings-title">Internal settings</h2>
-        <span class="settings-note">Saved in this browser</span>
-      </div>
-
-      <div class="settings-row">
-        <label class="settings-row-label" for="lmonthInput">
-          <strong>Last month EMI (%)</strong>
-          <span>% of typical month</span>
-        </label>
-        <div class="mini-input-wrap">
-          <input
-            id="lmonthInput"
-            class="settings-input"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            aria-label="Last month EMI percentage"
+<body class="d-flex justify-content-center align-items-start">
+  <div id="app" v-cloak class="w-100 d-flex justify-content-center">
+    <main class="calc-sheet" aria-label="EMI calculator">
+      <!-- Header -->
+      <header class="sheet-header d-flex align-items-center justify-content-between gap-2">
+        <div class="d-flex align-items-center gap-2">
+          <span class="brand-badge" aria-hidden="true">
+            <i class="bi bi-calculator"></i>
+          </span>
+          <div>
+            <h1 class="h6 fw-bold mb-0" style="letter-spacing: -0.015em;">Shohag Shop</h1>
+            <p class="mb-0" style="font-size: 12.5px; color: var(--ink-muted); font-weight: 500;">EMI calculator</p>
+          </div>
+        </div>
+        <div class="d-flex align-items-center gap-2">
+          <button
+            type="button"
+            class="btn btn-header-icon"
+            :aria-pressed="String(isDark)"
+            :aria-label="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+            :title="isDark ? 'Switch to light mode' : 'Switch to dark mode'"
+            @click="toggleDark()"
           >
-          <span class="mini-suffix" aria-hidden="true">%</span>
-        </div>
-      </div>
-
-      <div class="rates-editor-block">
-        <span class="rates-editor-label">Interest % by month</span>
-        <div class="rates-editor-grid" id="ratesEditorGrid">
-          <div class="rate-item">
-            <label for="rateMonth3">3 mo</label>
-            <div class="mini-input-wrap">
-              <input id="rateMonth3" class="settings-input" type="text" inputmode="decimal" data-rate-month="3" autocomplete="off">
-              <span class="mini-suffix" aria-hidden="true">%</span>
-            </div>
-          </div>
-          <div class="rate-item">
-            <label for="rateMonth4">4 mo</label>
-            <div class="mini-input-wrap">
-              <input id="rateMonth4" class="settings-input" type="text" inputmode="decimal" data-rate-month="4" autocomplete="off">
-              <span class="mini-suffix" aria-hidden="true">%</span>
-            </div>
-          </div>
-          <div class="rate-item">
-            <label for="rateMonth5">5 mo</label>
-            <div class="mini-input-wrap">
-              <input id="rateMonth5" class="settings-input" type="text" inputmode="decimal" data-rate-month="5" autocomplete="off">
-              <span class="mini-suffix" aria-hidden="true">%</span>
-            </div>
-          </div>
-          <div class="rate-item">
-            <label for="rateMonth6">6 mo</label>
-            <div class="mini-input-wrap">
-              <input id="rateMonth6" class="settings-input" type="text" inputmode="decimal" data-rate-month="6" autocomplete="off">
-              <span class="mini-suffix" aria-hidden="true">%</span>
-            </div>
-          </div>
-          <div class="rate-item">
-            <label for="rateMonth7">7 mo</label>
-            <div class="mini-input-wrap">
-              <input id="rateMonth7" class="settings-input" type="text" inputmode="decimal" data-rate-month="7" autocomplete="off">
-              <span class="mini-suffix" aria-hidden="true">%</span>
-            </div>
-          </div>
-          <div class="rate-item">
-            <label for="rateMonth8">8 mo</label>
-            <div class="mini-input-wrap">
-              <input id="rateMonth8" class="settings-input" type="text" inputmode="decimal" data-rate-month="8" autocomplete="off">
-              <span class="mini-suffix" aria-hidden="true">%</span>
-            </div>
-          </div>
-          <div class="rate-item">
-            <label for="rateMonth9">9 mo</label>
-            <div class="mini-input-wrap">
-              <input id="rateMonth9" class="settings-input" type="text" inputmode="decimal" data-rate-month="9" autocomplete="off">
-              <span class="mini-suffix" aria-hidden="true">%</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="settings-footer">
-        <button type="button" class="settings-btn settings-btn-ghost" id="resetSettingsBtn">Reset defaults</button>
-        <button type="button" class="settings-btn settings-btn-primary" id="closeSettingsBtn">Done</button>
-      </div>
-    </section>
-
-    <section class="controls" aria-label="Inputs">
-      <div class="field">
-        <div class="field-top">
-          <label class="field-label" for="marketPrice">Market price</label>
-        </div>
-        <div class="input-wrap">
-          <span class="currency-prefix" aria-hidden="true">৳</span>
-          <input
-            id="marketPrice"
-            class="amount-input"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="0"
-            aria-label="Market price in Taka"
+            <i class="bi" :class="isDark ? 'bi-sun' : 'bi-moon-stars'" aria-hidden="true"></i>
+          </button>
+          <button
+            type="button"
+            class="btn btn-header-icon"
+            :class="{ 'is-open': settingsOpen }"
+            :aria-expanded="String(settingsOpen)"
+            aria-controls="settingsPanel"
+            aria-label="Internal settings"
+            title="Internal settings"
+            @click="settingsOpen = !settingsOpen"
           >
+            <i class="bi" :class="settingsOpen ? 'bi-gear-fill' : 'bi-gear'" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-header-reset d-inline-flex align-items-center gap-1" @click="resetCalculator">
+            <i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>
+            <span>Reset</span>
+          </button>
         </div>
-      </div>
+      </header>
 
-      <div class="field">
-        <div class="field-top">
-          <label class="field-label" for="downPayment">Down payment</label>
-          <span class="field-hint" id="downPercentHint"></span>
+      <!-- Internal Settings Drawer -->
+      <section v-show="settingsOpen" id="settingsPanel" class="settings-drawer" aria-label="Internal settings">
+        <div class="d-flex align-items-baseline justify-content-between gap-2 mb-3">
+          <h2 class="mb-0 d-flex align-items-center gap-1" style="font-size: 13.5px; font-weight: 700;">
+            <i class="bi bi-sliders" aria-hidden="true" style="color: var(--accent-brand);"></i>
+            <span>Internal settings</span>
+          </h2>
+          <span style="font-size: 12px; color: var(--ink-muted); font-weight: 500;">Saved in browser</span>
         </div>
-        <div class="input-wrap" id="downPaymentWrap">
-          <span class="currency-prefix" aria-hidden="true">৳</span>
-          <input
-            id="downPayment"
-            class="amount-input"
-            type="text"
-            inputmode="decimal"
-            autocomplete="off"
-            placeholder="0"
-            aria-label="Down payment in Taka"
-            aria-describedby="downError"
+
+        <div class="d-flex align-items-center justify-content-between gap-3 mb-3">
+          <label for="lmonthInput" class="d-flex flex-column" style="cursor: pointer;">
+            <span style="font-size: 13px; font-weight: 600;">Last month EMI (%)</span>
+            <span style="font-size: 12px; color: var(--ink-muted);">% of typical month</span>
+          </label>
+          <div class="input-group mini-input-group" style="width: 86px;">
+            <input
+              id="lmonthInput"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              class="form-control text-end tabular"
+              aria-label="Last month EMI percentage"
+              :value="lmonthText"
+              @input="onLmonthInput"
+              @blur="syncLmonthDisplay"
+            >
+            <span class="input-group-text">%</span>
+          </div>
+        </div>
+
+        <div class="mb-3">
+          <div class="mb-2" style="font-size: 13px; font-weight: 600;">Interest % by month</div>
+          <div class="rates-grid">
+            <div v-for="m in monthOptions" :key="m" class="d-flex flex-column gap-1">
+              <label :for="'rateMonth' + m" class="tabular" style="font-size: 11.5px; font-weight: 600; color: var(--ink-muted);">
+                {{ m }} mo
+              </label>
+              <div class="input-group mini-input-group">
+                <input
+                  :id="'rateMonth' + m"
+                  type="text"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  class="form-control tabular"
+                  :value="rateTextInputs[m]"
+                  @input="onRateInput(m, $event)"
+                  @blur="syncRateDisplay(m)"
+                >
+                <span class="input-group-text">%</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center justify-content-between gap-2 pt-1">
+          <button
+            type="button"
+            class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1"
+            style="font-size: 13px; font-weight: 600; border-radius: 8px; height: 34px; border-color: var(--border-line); color: var(--ink-muted);"
+            @click="resetDefaults"
           >
-        </div>
-        <p class="error-msg" id="downError" role="alert" hidden>Down payment cannot exceed market price.</p>
-      </div>
-
-      <div class="field">
-        <div class="field-top">
-          <span class="field-label" id="monthLabel">Month</span>
-          <span class="field-hint" id="selectedRateHint">19% rate</span>
-        </div>
-        <div class="month-grid" role="group" aria-labelledby="monthLabel" id="monthGroup">
-          <button type="button" class="seg-btn" data-month="3" aria-pressed="false">
-            <span class="seg-btn-num">3</span>
-            <span class="seg-btn-rate">15%</span>
+            <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            <span>Reset defaults</span>
           </button>
-          <button type="button" class="seg-btn" data-month="4" aria-pressed="false">
-            <span class="seg-btn-num">4</span>
-            <span class="seg-btn-rate">16%</span>
-          </button>
-          <button type="button" class="seg-btn" data-month="5" aria-pressed="false">
-            <span class="seg-btn-num">5</span>
-            <span class="seg-btn-rate">17%</span>
-          </button>
-          <button type="button" class="seg-btn" data-month="6" aria-pressed="true">
-            <span class="seg-btn-num">6</span>
-            <span class="seg-btn-rate">19%</span>
-          </button>
-          <button type="button" class="seg-btn" data-month="7" aria-pressed="false">
-            <span class="seg-btn-num">7</span>
-            <span class="seg-btn-rate">20%</span>
-          </button>
-          <button type="button" class="seg-btn" data-month="8" aria-pressed="false">
-            <span class="seg-btn-num">8</span>
-            <span class="seg-btn-rate">21%</span>
-          </button>
-          <button type="button" class="seg-btn" data-month="9" aria-pressed="false">
-            <span class="seg-btn-num">9</span>
-            <span class="seg-btn-rate">22%</span>
+          <button
+            type="button"
+            class="btn btn-sm btn-brand d-inline-flex align-items-center gap-1"
+            style="border-radius: 8px; height: 34px; padding: 0 12px;"
+            @click="settingsOpen = false"
+          >
+            <i class="bi bi-check2" aria-hidden="true"></i>
+            <span>Done</span>
           </button>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <section class="receipt" aria-label="Calculated result" aria-live="polite">
-      <div class="hero-row">
-        <div class="hero-label">
-          <span class="hero-title">Per month price</span>
-          <span class="hero-sub" id="perMonthSub">Months 1–5</span>
+      <!-- Main Inputs -->
+      <section class="controls-section d-flex flex-column gap-3" aria-label="Inputs">
+        <div>
+          <label for="marketPriceInput" class="form-label mb-1" style="font-size: 14px; font-weight: 600;">Market price</label>
+          <div class="input-group amount-group">
+            <span class="input-group-text" aria-hidden="true">৳</span>
+            <input
+              id="marketPriceInput"
+              ref="marketPriceEl"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0"
+              class="form-control tabular"
+              aria-label="Market price in Taka"
+              :value="state.marketPrice"
+              @input="onMarketPriceInput"
+            >
+          </div>
         </div>
-        <div class="hero-value" id="perMonthValue">৳ 0</div>
-      </div>
 
-      <div class="secondary-row">
-        <span id="lastMonthLabel">Last month (75%)</span>
-        <strong id="lastMonthValue">৳ 0</strong>
-      </div>
-
-      <div class="total-row">
-        <span class="total-label">Total price</span>
-        <span class="total-value" id="totalPriceValue">৳ 0</span>
-      </div>
-
-      <div class="breakdown">
-        <div class="breakdown-row">
-          <span>Remaining due</span>
-          <strong id="remainingDueValue">৳ 0</strong>
+        <div>
+          <div class="d-flex align-items-baseline justify-content-between gap-2 mb-1">
+            <label for="downPaymentInput" class="form-label mb-0" style="font-size: 14px; font-weight: 600;">Down payment</label>
+            <span class="tabular" style="font-size: 12.5px; font-weight: 500; color: var(--ink-muted); min-height: 16px;">
+              {{ downPercentHint }}
+            </span>
+          </div>
+          <div class="input-group amount-group" :class="{ 'is-error': result.isOverDown }">
+            <span class="input-group-text" aria-hidden="true">৳</span>
+            <input
+              id="downPaymentInput"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="0"
+              class="form-control tabular"
+              aria-label="Down payment in Taka"
+              aria-describedby="downError"
+              :value="state.downPayment"
+              @input="onDownPaymentInput"
+            >
+          </div>
+          <p v-if="result.isOverDown" id="downError" class="error-text mb-0 mt-1 d-flex align-items-center gap-1" role="alert">
+            <i class="bi bi-exclamation-circle" aria-hidden="true"></i>
+            <span>Down payment cannot exceed market price.</span>
+          </p>
         </div>
-        <div class="breakdown-row">
-          <span id="chargeLabel">Charge (19%)</span>
-          <strong id="chargeValue">৳ 0</strong>
-        </div>
-      </div>
-    </section>
 
-    <section class="schedule-section" aria-label="Monthly EMI list">
-      <div class="schedule-head">
-        <h2 class="schedule-title">Monthly EMI list</h2>
-        <span class="schedule-count" id="scheduleCount">6 months</span>
-      </div>
-      <ol class="schedule-list" id="scheduleList"></ol>
-      <div class="schedule-footer">
-        <span>Installment total</span>
-        <strong id="installmentTotalValue">৳ 0</strong>
-      </div>
-    </section>
-  </main>
+        <div>
+          <div class="d-flex align-items-baseline justify-content-between gap-2 mb-1">
+            <span id="monthLabel" style="font-size: 14px; font-weight: 600;">Month</span>
+            <span v-if="settingsOpen" class="tabular" style="font-size: 12.5px; font-weight: 500; color: var(--ink-muted);">
+              {{ activeRateText }}% rate
+            </span>
+          </div>
+          <div class="month-grid" role="group" aria-labelledby="monthLabel">
+            <button
+              v-for="m in monthOptions"
+              :key="m"
+              type="button"
+              class="month-btn tabular"
+              :aria-pressed="String(state.selectedMonths === m)"
+              @click="state.selectedMonths = m"
+            >
+              <span class="month-btn-num">{{ m }}</span>
+              <span v-if="settingsOpen" class="month-btn-rate">{{ formatRateText(state.monthRates[m]) }}%</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Receipt Summary -->
+      <section class="receipt-section d-flex flex-column gap-2" aria-label="Calculated result" aria-live="polite">
+        <div class="d-flex align-items-baseline justify-content-between gap-3">
+          <div class="d-flex flex-column">
+            <span style="font-size: 15px; font-weight: 600;">Per month price</span>
+            <span class="tabular" style="font-size: 12.5px; font-weight: 500; color: var(--ink-muted);">
+              Months 1&ndash;{{ state.selectedMonths - 1 }}
+            </span>
+          </div>
+          <div class="hero-value tabular text-end">{{ formatTaka(result.typicalMonth) }}</div>
+        </div>
+
+        <div class="d-flex align-items-baseline justify-content-between gap-3 tabular" style="font-size: 14px;">
+          <span style="font-weight: 500; color: var(--ink-muted);">Last month ({{ lmonthDisplayText }}%)</span>
+          <strong style="font-size: 16px; font-weight: 700;">{{ formatTaka(result.lastMonth) }}</strong>
+        </div>
+
+        <div class="d-flex align-items-baseline justify-content-between gap-3 pt-2 receipt-divider tabular">
+          <span style="font-size: 14.5px; font-weight: 600;">Total price</span>
+          <span style="font-size: 20px; font-weight: 700;">{{ formatTaka(result.totalPrice) }}</span>
+        </div>
+
+        <div class="d-flex flex-column gap-1 pt-2 receipt-divider tabular" style="font-size: 13px; color: var(--ink-muted);">
+          <div class="d-flex align-items-baseline justify-content-between gap-3">
+            <span>Remaining due</span>
+            <strong style="font-weight: 600; color: var(--ink-primary);">{{ formatTaka(result.remaining) }}</strong>
+          </div>
+          <div class="d-flex align-items-baseline justify-content-between gap-3">
+            <span>{{ settingsOpen ? 'Charge (' + activeRateText + '%)' : 'Charge' }}</span>
+            <strong style="font-weight: 600; color: var(--ink-primary);">{{ formatTaka(result.charge) }}</strong>
+          </div>
+        </div>
+      </section>
+
+      <!-- Monthly EMI List -->
+      <section class="schedule-section" aria-label="Monthly EMI list">
+        <div class="d-flex align-items-baseline justify-content-between gap-2 mb-2">
+          <h2 class="mb-0 d-flex align-items-center gap-1" style="font-size: 14px; font-weight: 700;">
+            <i class="bi bi-calendar3" aria-hidden="true" style="color: var(--accent-brand);"></i>
+            <span>Monthly EMI list</span>
+          </h2>
+          <span class="tabular" style="font-size: 12.5px; font-weight: 500; color: var(--ink-muted);">
+            {{ state.selectedMonths }} months
+          </span>
+        </div>
+
+        <ol class="list-unstyled mb-0">
+          <li
+            v-for="(amount, idx) in result.schedule"
+            :key="idx"
+            class="schedule-item d-flex align-items-center justify-content-between gap-3 tabular"
+          >
+            <span class="d-inline-flex align-items-center gap-2" style="font-weight: 500;">
+              <span>Month {{ idx + 1 }}</span>
+              <span v-if="idx === result.schedule.length - 1" class="last-pill">
+                Last ({{ lmonthDisplayText }}%)
+              </span>
+            </span>
+            <span
+              style="font-weight: 700;"
+              :style="{ color: idx === result.schedule.length - 1 ? 'var(--accent-brand)' : 'var(--ink-primary)' }"
+            >
+              {{ formatTaka(amount) }}
+            </span>
+          </li>
+        </ol>
+
+        <div class="d-flex align-items-baseline justify-content-between gap-3 pt-2 mt-1 tabular" style="border-top: 1px solid var(--border-line); font-size: 13px; color: var(--ink-muted);">
+          <span>Installment total</span>
+          <strong style="font-size: 14px; font-weight: 700; color: var(--ink-primary);">{{ formatTaka(result.payableAfterDown) }}</strong>
+        </div>
+      </section>
+    </main>
+  </div>
 
   <script>
     (function () {
       const STORAGE_KEY = "shohag_shop_emi_v1";
+      const THEME_STORAGE_KEY = "shohag_shop_theme";
+      const MONTH_OPTIONS = [3, 4, 5, 6, 7, 8, 9];
       const DEFAULT_MONTHS = 6;
       const DEFAULT_LMONTH_PERCENT = 75;
       const DEFAULT_MONTH_RATES = {
@@ -967,48 +670,7 @@
         9: 22
       };
 
-      const sheetEl = document.querySelector(".sheet");
-      const marketPriceInput = document.getElementById("marketPrice");
-      const downPaymentInput = document.getElementById("downPayment");
-      const downPaymentWrap = document.getElementById("downPaymentWrap");
-      const downPercentHint = document.getElementById("downPercentHint");
-      const downError = document.getElementById("downError");
-      const selectedRateHint = document.getElementById("selectedRateHint");
-      const monthButtons = Array.from(document.querySelectorAll("#monthGroup .seg-btn"));
-
-      const settingsBtn = document.getElementById("settingsBtn");
-      const settingsPanel = document.getElementById("settingsPanel");
-      const lmonthInput = document.getElementById("lmonthInput");
-      const rateInputs = Array.from(document.querySelectorAll("#ratesEditorGrid input[data-rate-month]"));
-      const resetSettingsBtn = document.getElementById("resetSettingsBtn");
-      const closeSettingsBtn = document.getElementById("closeSettingsBtn");
-      const resetBtn = document.getElementById("resetBtn");
-
-      const perMonthSub = document.getElementById("perMonthSub");
-      const perMonthValue = document.getElementById("perMonthValue");
-      const lastMonthLabel = document.getElementById("lastMonthLabel");
-      const lastMonthValue = document.getElementById("lastMonthValue");
-      const totalPriceValue = document.getElementById("totalPriceValue");
-      const remainingDueValue = document.getElementById("remainingDueValue");
-      const chargeLabel = document.getElementById("chargeLabel");
-      const chargeValue = document.getElementById("chargeValue");
-      const scheduleCount = document.getElementById("scheduleCount");
-      const scheduleList = document.getElementById("scheduleList");
-      const installmentTotalValue = document.getElementById("installmentTotalValue");
-
       const currencyFormatter = new Intl.NumberFormat("en-IN");
-
-      let state = loadState();
-
-      function createDefaultState() {
-        return {
-          marketPrice: "",
-          downPayment: "",
-          selectedMonths: DEFAULT_MONTHS,
-          monthRates: Object.assign({}, DEFAULT_MONTH_RATES),
-          lmonthPercent: DEFAULT_LMONTH_PERCENT
-        };
-      }
 
       function sanitizeNumericInput(value) {
         const stripped = String(value).replace(/[^0-9.]/g, "");
@@ -1026,62 +688,64 @@
       }
 
       function clampLmonth(val) {
-        const num = parseAmount(val);
-        return Math.min(100, Math.max(0, num));
+        return Math.min(100, Math.max(0, parseAmount(val)));
       }
 
-      function loadState() {
-        const fallback = createDefaultState();
-        try {
-          const raw = window.localStorage.getItem(STORAGE_KEY);
-          if (!raw) return fallback;
-          const parsed = JSON.parse(raw);
-          if (!parsed || typeof parsed !== "object") return fallback;
-
-          if (typeof parsed.marketPrice === "string") {
-            fallback.marketPrice = sanitizeNumericInput(parsed.marketPrice);
-          }
-          if (typeof parsed.downPayment === "string") {
-            fallback.downPayment = sanitizeNumericInput(parsed.downPayment);
-          }
-
-          const months = Number(parsed.selectedMonths);
-          if (Number.isInteger(months) && months >= 3 && months <= 9) {
-            fallback.selectedMonths = months;
-          }
-
-          if (parsed.lmonthPercent !== undefined && Number.isFinite(Number(parsed.lmonthPercent))) {
-            fallback.lmonthPercent = clampLmonth(parsed.lmonthPercent);
-          }
-
-          if (parsed.monthRates && typeof parsed.monthRates === "object") {
-            for (let m = 3; m <= 9; m += 1) {
-              const rateVal = Number(parsed.monthRates[m]);
-              if (Number.isFinite(rateVal) && rateVal >= 0 && rateVal <= 200) {
-                fallback.monthRates[m] = rateVal;
-              }
-            }
-          }
-          return fallback;
-        } catch (err) {
-          return fallback;
-        }
-      }
-
-      function saveState() {
-        try {
-          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        } catch (err) {
-          // Ignore storage quota or private browsing errors
-        }
+      function formatRateText(rate) {
+        const num = Number(rate);
+        if (!Number.isFinite(num)) return "0";
+        return Number.isInteger(num) ? String(num) : String(Number(num.toFixed(2)));
       }
 
       function formatTaka(amount) {
         return "৳ " + currencyFormatter.format(Math.round(amount));
       }
 
-      function formatRateText(rate) {
-        return Number.isInteger(rate) ? String(rate) : String(Number(rate.toFixed(2)));
+      function createDefaultState() {
+        return {
+          marketPrice: "",
+          downPayment: "",
+          selectedMonths: DEFAULT_MONTHS,
+          monthRates: Object.assign({}, DEFAULT_MONTH_RATES),
+          lmonthPercent: DEFAULT_LMONTH_PERCENT
+        };
+      }
+
+      function sanitizeState(storageValue, defaults) {
+        const merged = {
+          marketPrice: defaults.marketPrice,
+          downPayment: defaults.downPayment,
+          selectedMonths: defaults.selectedMonths,
+          monthRates: Object.assign({}, defaults.monthRates),
+          lmonthPercent: defaults.lmonthPercent
+        };
+        if (!storageValue || typeof storageValue !== "object") return merged;
+
+        if (typeof storageValue.marketPrice === "string") {
+          merged.marketPrice = sanitizeNumericInput(storageValue.marketPrice);
+        }
+        if (typeof storageValue.downPayment === "string") {
+          merged.downPayment = sanitizeNumericInput(storageValue.downPayment);
+        }
+
+        const months = Number(storageValue.selectedMonths);
+        if (Number.isInteger(months) && months >= 3 && months <= 9) {
+          merged.selectedMonths = months;
+        }
+
+        if (storageValue.lmonthPercent !== undefined && Number.isFinite(Number(storageValue.lmonthPercent))) {
+          merged.lmonthPercent = clampLmonth(storageValue.lmonthPercent);
+        }
+
+        if (storageValue.monthRates && typeof storageValue.monthRates === "object") {
+          MONTH_OPTIONS.forEach((m) => {
+            const rateVal = Number(storageValue.monthRates[m]);
+            if (Number.isFinite(rateVal) && rateVal >= 0 && rateVal <= 200) {
+              merged.monthRates[m] = rateVal;
+            }
+          });
+        }
+        return merged;
       }
 
       function calculateEmi(marketPrice, downPayment, months, rate, lmonthPercent) {
@@ -1130,206 +794,174 @@
         };
       }
 
-      function syncInputsFromState() {
-        marketPriceInput.value = state.marketPrice;
-        downPaymentInput.value = state.downPayment;
-        lmonthInput.value = formatRateText(state.lmonthPercent);
-        rateInputs.forEach((input) => {
-          const m = Number(input.getAttribute("data-rate-month"));
-          input.value = formatRateText(state.monthRates[m]);
-        });
-      }
+      const { createApp, ref, reactive, computed, watch } = Vue;
+      const { useStorage, useDark, useToggle } = VueUse;
 
-      function syncMonthButtons() {
-        monthButtons.forEach((btn) => {
-          const m = Number(btn.getAttribute("data-month"));
-          const isActive = m === state.selectedMonths;
-          btn.setAttribute("aria-pressed", String(isActive));
-          const rateSpan = btn.querySelector(".seg-btn-rate");
-          if (rateSpan) {
-            rateSpan.textContent = formatRateText(state.monthRates[m]) + "%";
+      createApp({
+        setup() {
+          const isDark = useDark({
+            selector: "html",
+            attribute: "data-bs-theme",
+            valueDark: "dark",
+            valueLight: "light",
+            storageKey: THEME_STORAGE_KEY
+          });
+          const toggleDark = useToggle(isDark);
+
+          const state = useStorage(
+            STORAGE_KEY,
+            createDefaultState(),
+            window.localStorage,
+            {
+              mergeDefaults: (storageValue, defaults) => sanitizeState(storageValue, defaults)
+            }
+          );
+          const settingsOpen = ref(false);
+          const marketPriceEl = ref(null);
+
+          const lmonthText = ref(formatRateText(state.value.lmonthPercent));
+          const rateTextInputs = reactive({});
+          MONTH_OPTIONS.forEach((m) => {
+            rateTextInputs[m] = formatRateText(state.value.monthRates[m]);
+          });
+
+          const activeRate = computed(() => state.value.monthRates[state.value.selectedMonths]);
+          const activeRateText = computed(() => formatRateText(activeRate.value));
+          const lmonthDisplayText = computed(() => formatRateText(state.value.lmonthPercent));
+
+          const marketPriceNum = computed(() => parseAmount(state.value.marketPrice));
+          const downPaymentNum = computed(() => parseAmount(state.value.downPayment));
+
+          const downPercentHint = computed(() => {
+            if (marketPriceNum.value > 0 && downPaymentNum.value > 0) {
+              return Math.round((downPaymentNum.value / marketPriceNum.value) * 100) + "% of price";
+            }
+            return "";
+          });
+
+          const result = computed(() => calculateEmi(
+            marketPriceNum.value,
+            downPaymentNum.value,
+            state.value.selectedMonths,
+            activeRate.value,
+            state.value.lmonthPercent
+          ));
+
+          watch(
+            state,
+            (val) => {
+              if (!val) return;
+              const activeId = document.activeElement ? document.activeElement.id : "";
+              if (activeId !== "lmonthInput") {
+                lmonthText.value = formatRateText(val.lmonthPercent);
+              }
+              MONTH_OPTIONS.forEach((m) => {
+                if (activeId !== "rateMonth" + m) {
+                  rateTextInputs[m] = formatRateText(val.monthRates[m]);
+                }
+              });
+            },
+            { deep: true }
+          );
+
+          function onMarketPriceInput(event) {
+            const sanitized = sanitizeNumericInput(event.target.value);
+            if (event.target.value !== sanitized) {
+              event.target.value = sanitized;
+            }
+            state.value.marketPrice = sanitized;
           }
-        });
-      }
 
-      function renderSchedule(schedule, lmonthLabelText) {
-        scheduleList.innerHTML = "";
-        const fragment = document.createDocumentFragment();
-        const totalMonths = schedule.length;
-
-        schedule.forEach((amount, idx) => {
-          const li = document.createElement("li");
-          const isLast = idx === totalMonths - 1;
-          li.className = isLast ? "schedule-item is-last" : "schedule-item";
-
-          const left = document.createElement("span");
-          left.className = "schedule-month";
-          left.textContent = "Month " + (idx + 1);
-
-          if (isLast) {
-            const tag = document.createElement("span");
-            tag.className = "schedule-tag";
-            tag.textContent = "Last (" + lmonthLabelText + "%)";
-            left.appendChild(tag);
+          function onDownPaymentInput(event) {
+            const sanitized = sanitizeNumericInput(event.target.value);
+            if (event.target.value !== sanitized) {
+              event.target.value = sanitized;
+            }
+            state.value.downPayment = sanitized;
           }
 
-          const right = document.createElement("span");
-          right.className = "schedule-amount";
-          right.textContent = formatTaka(amount);
-
-          li.appendChild(left);
-          li.appendChild(right);
-          fragment.appendChild(li);
-        });
-
-        scheduleList.appendChild(fragment);
-      }
-
-      function render() {
-        syncMonthButtons();
-
-        const marketPrice = parseAmount(state.marketPrice);
-        const downPayment = parseAmount(state.downPayment);
-        const months = state.selectedMonths;
-        const activeRate = state.monthRates[months];
-        const rateText = formatRateText(activeRate);
-        const lmonthText = formatRateText(state.lmonthPercent);
-
-        selectedRateHint.textContent = rateText + "% rate";
-
-        if (marketPrice > 0 && downPayment > 0) {
-          const pct = Math.round((downPayment / marketPrice) * 100);
-          downPercentHint.textContent = pct + "% of price";
-        } else {
-          downPercentHint.textContent = "";
-        }
-
-        const result = calculateEmi(marketPrice, downPayment, months, activeRate, state.lmonthPercent);
-
-        downPaymentWrap.classList.toggle("is-error", result.isOverDown);
-        downError.hidden = !result.isOverDown;
-
-        const isSettingsOpen = sheetEl.classList.contains("settings-open");
-
-        perMonthSub.textContent = "Months 1\u2013" + (months - 1);
-        perMonthValue.textContent = formatTaka(result.typicalMonth);
-        lastMonthLabel.textContent = "Last month (" + lmonthText + "%)";
-        lastMonthValue.textContent = formatTaka(result.lastMonth);
-        totalPriceValue.textContent = formatTaka(result.totalPrice);
-        remainingDueValue.textContent = formatTaka(result.remaining);
-        chargeLabel.textContent = isSettingsOpen ? "Charge (" + rateText + "%)" : "Charge";
-        chargeValue.textContent = formatTaka(result.charge);
-
-        scheduleCount.textContent = months + " months";
-        installmentTotalValue.textContent = formatTaka(result.payableAfterDown);
-        renderSchedule(result.schedule, lmonthText);
-      }
-
-      function toggleSettings(forceOpen) {
-        const isOpen = typeof forceOpen === "boolean"
-          ? forceOpen
-          : settingsPanel.hasAttribute("hidden");
-        sheetEl.classList.toggle("settings-open", isOpen);
-        if (isOpen) {
-          settingsPanel.removeAttribute("hidden");
-          settingsBtn.setAttribute("aria-expanded", "true");
-        } else {
-          settingsPanel.setAttribute("hidden", "");
-          settingsBtn.setAttribute("aria-expanded", "false");
-        }
-        render();
-      }
-
-      marketPriceInput.addEventListener("input", (event) => {
-        const sanitized = sanitizeNumericInput(event.target.value);
-        if (event.target.value !== sanitized) {
-          event.target.value = sanitized;
-        }
-        state.marketPrice = sanitized;
-        saveState();
-        render();
-      });
-
-      downPaymentInput.addEventListener("input", (event) => {
-        const sanitized = sanitizeNumericInput(event.target.value);
-        if (event.target.value !== sanitized) {
-          event.target.value = sanitized;
-        }
-        state.downPayment = sanitized;
-        saveState();
-        render();
-      });
-
-      monthButtons.forEach((btn) => {
-        btn.addEventListener("click", () => {
-          state.selectedMonths = Number(btn.getAttribute("data-month"));
-          saveState();
-          render();
-        });
-      });
-
-      settingsBtn.addEventListener("click", () => {
-        toggleSettings();
-      });
-
-      closeSettingsBtn.addEventListener("click", () => {
-        toggleSettings(false);
-      });
-
-      lmonthInput.addEventListener("input", (event) => {
-        const sanitized = sanitizeNumericInput(event.target.value);
-        if (event.target.value !== sanitized) {
-          event.target.value = sanitized;
-        }
-        state.lmonthPercent = sanitized === "" ? 0 : clampLmonth(sanitized);
-        if (parseAmount(sanitized) > 100) {
-          event.target.value = "100";
-        }
-        saveState();
-        render();
-      });
-
-      lmonthInput.addEventListener("blur", () => {
-        lmonthInput.value = formatRateText(state.lmonthPercent);
-      });
-
-      rateInputs.forEach((input) => {
-        const m = Number(input.getAttribute("data-rate-month"));
-        input.addEventListener("input", (event) => {
-          const sanitized = sanitizeNumericInput(event.target.value);
-          if (event.target.value !== sanitized) {
-            event.target.value = sanitized;
+          function onLmonthInput(event) {
+            const sanitized = sanitizeNumericInput(event.target.value);
+            const clamped = sanitized === "" ? 0 : clampLmonth(sanitized);
+            state.value.lmonthPercent = clamped;
+            if (parseAmount(sanitized) > 100) {
+              lmonthText.value = "100";
+              event.target.value = "100";
+            } else {
+              lmonthText.value = sanitized;
+              if (event.target.value !== sanitized) {
+                event.target.value = sanitized;
+              }
+            }
           }
-          const num = parseAmount(sanitized);
-          state.monthRates[m] = Math.min(200, num);
-          saveState();
-          render();
-        });
-        input.addEventListener("blur", () => {
-          input.value = formatRateText(state.monthRates[m]);
-        });
-      });
 
-      resetSettingsBtn.addEventListener("click", () => {
-        state.lmonthPercent = DEFAULT_LMONTH_PERCENT;
-        state.monthRates = Object.assign({}, DEFAULT_MONTH_RATES);
-        syncInputsFromState();
-        saveState();
-        render();
-      });
+          function syncLmonthDisplay() {
+            lmonthText.value = formatRateText(state.value.lmonthPercent);
+          }
 
-      resetBtn.addEventListener("click", () => {
-        state.marketPrice = "";
-        state.downPayment = "";
-        state.selectedMonths = DEFAULT_MONTHS;
-        syncInputsFromState();
-        saveState();
-        render();
-        marketPriceInput.focus();
-      });
+          function onRateInput(month, event) {
+            const sanitized = sanitizeNumericInput(event.target.value);
+            const clamped = Math.min(200, parseAmount(sanitized));
+            state.value.monthRates[month] = clamped;
+            if (parseAmount(sanitized) > 200) {
+              rateTextInputs[month] = "200";
+              event.target.value = "200";
+            } else {
+              rateTextInputs[month] = sanitized;
+              if (event.target.value !== sanitized) {
+                event.target.value = sanitized;
+              }
+            }
+          }
 
-      syncInputsFromState();
-      render();
+          function syncRateDisplay(month) {
+            rateTextInputs[month] = formatRateText(state.value.monthRates[month]);
+          }
+
+          function resetDefaults() {
+            state.value.lmonthPercent = DEFAULT_LMONTH_PERCENT;
+            lmonthText.value = formatRateText(DEFAULT_LMONTH_PERCENT);
+            MONTH_OPTIONS.forEach((m) => {
+              state.value.monthRates[m] = DEFAULT_MONTH_RATES[m];
+              rateTextInputs[m] = formatRateText(DEFAULT_MONTH_RATES[m]);
+            });
+          }
+
+          function resetCalculator() {
+            state.value.marketPrice = "";
+            state.value.downPayment = "";
+            state.value.selectedMonths = DEFAULT_MONTHS;
+            if (marketPriceEl.value) {
+              marketPriceEl.value.focus();
+            }
+          }
+
+          return {
+            monthOptions: MONTH_OPTIONS,
+            isDark,
+            toggleDark,
+            state,
+            settingsOpen,
+            marketPriceEl,
+            lmonthText,
+            rateTextInputs,
+            activeRateText,
+            lmonthDisplayText,
+            downPercentHint,
+            result,
+            formatTaka,
+            formatRateText,
+            onMarketPriceInput,
+            onDownPaymentInput,
+            onLmonthInput,
+            syncLmonthDisplay,
+            onRateInput,
+            syncRateDisplay,
+            resetDefaults,
+            resetCalculator
+          };
+        }
+      }).mount("#app");
     })();
   </script>
 </body>
