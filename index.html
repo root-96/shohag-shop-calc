@@ -10,6 +10,11 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0B6E4F">
   <script>
+    window.__deferredInstallPrompt = null;
+    window.addEventListener("beforeinstallprompt", function (e) {
+      e.preventDefault();
+      window.__deferredInstallPrompt = e;
+    });
     (function () {
       try {
         var saved = localStorage.getItem("shohag_shop_theme");
@@ -381,6 +386,21 @@
       box-shadow: none;
     }
 
+    .install-popup {
+      position: fixed;
+      left: 50%;
+      bottom: max(14px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: calc(100% - 24px);
+      max-width: 440px;
+      background-color: var(--bg-sheet);
+      border: 1px solid var(--border-line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
+      z-index: 1050;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *,
       *::before,
@@ -666,12 +686,42 @@
         </div>
       </section>
     </main>
+
+    <!-- One-time Install App Popup -->
+    <div v-if="showInstallPopup" class="install-popup d-flex align-items-center justify-content-between gap-2" role="dialog" aria-label="Install app">
+      <div class="d-flex align-items-center gap-2 min-w-0">
+        <img src="./icon-192.png" alt="" width="40" height="40" style="border-radius: 10px; flex-shrink: 0;">
+        <div class="min-w-0">
+          <div style="font-size: 13.5px; font-weight: 700; color: var(--ink-primary); line-height: 1.2;">Install Shohag Shop EMI</div>
+          <div style="font-size: 12px; color: var(--ink-muted); line-height: 1.25;">Add to your home screen for quick offline access.</div>
+        </div>
+      </div>
+      <div class="d-flex align-items-center gap-1 flex-shrink-0">
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          style="border-radius: 8px; height: 34px; font-size: 12.5px; font-weight: 600; border-color: var(--border-line); color: var(--ink-muted);"
+          @click="dismissInstallPopup"
+        >
+          Later
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm btn-brand"
+          style="border-radius: 8px; height: 34px; padding: 0 12px; font-size: 12.5px;"
+          @click="installApp"
+        >
+          Install
+        </button>
+      </div>
+    </div>
   </div>
 
   <script>
     (function () {
       const STORAGE_KEY = "shohag_shop_emi_v1";
       const THEME_STORAGE_KEY = "shohag_shop_theme";
+      const INSTALL_SEEN_KEY = "shohag_shop_install_prompt_seen";
       const MONTH_OPTIONS = [3, 4, 5, 6, 7, 8, 9];
       const DEFAULT_MONTHS = 6;
       const DEFAULT_LMONTH_PERCENT = 75;
@@ -815,21 +865,64 @@
       createApp({
         setup() {
           const canInstall = ref(false);
+          const showInstallPopup = ref(false);
           let deferredPrompt = null;
+
+          function isStandaloneMode() {
+            return (
+              (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) ||
+              window.navigator.standalone === true
+            );
+          }
+
+          function hasSeenInstallPopup() {
+            try {
+              return window.localStorage.getItem(INSTALL_SEEN_KEY) === "1";
+            } catch (err) {
+              return false;
+            }
+          }
+
+          function markInstallPopupSeen() {
+            try {
+              window.localStorage.setItem(INSTALL_SEEN_KEY, "1");
+            } catch (err) {
+              // Ignore storage errors
+            }
+          }
+
+          function activateInstallPrompt(event) {
+            if (!event) return;
+            deferredPrompt = event;
+            canInstall.value = true;
+            if (!isStandaloneMode() && !hasSeenInstallPopup()) {
+              showInstallPopup.value = true;
+            }
+          }
 
           function onBeforeInstallPrompt(event) {
             event.preventDefault();
-            deferredPrompt = event;
-            canInstall.value = true;
+            window.__deferredInstallPrompt = event;
+            activateInstallPrompt(event);
           }
 
           function onAppInstalled() {
             deferredPrompt = null;
+            window.__deferredInstallPrompt = null;
             canInstall.value = false;
+            showInstallPopup.value = false;
+            markInstallPopupSeen();
+          }
+
+          function dismissInstallPopup() {
+            showInstallPopup.value = false;
+            markInstallPopupSeen();
           }
 
           async function installApp() {
             if (!deferredPrompt) return;
+            showInstallPopup.value = false;
+            markInstallPopupSeen();
             deferredPrompt.prompt();
             try {
               await deferredPrompt.userChoice;
@@ -837,10 +930,14 @@
               // Ignore prompt dismissal errors
             }
             deferredPrompt = null;
+            window.__deferredInstallPrompt = null;
             canInstall.value = false;
           }
 
           onMounted(() => {
+            if (window.__deferredInstallPrompt) {
+              activateInstallPrompt(window.__deferredInstallPrompt);
+            }
             window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
             window.addEventListener("appinstalled", onAppInstalled);
           });
@@ -990,6 +1087,8 @@
           return {
             monthOptions: MONTH_OPTIONS,
             canInstall,
+            showInstallPopup,
+            dismissInstallPopup,
             installApp,
             isDark,
             toggleDark,
