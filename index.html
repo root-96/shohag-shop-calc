@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Shohag Shop — EMI calculator</title>
   <link rel="icon" href="favicon.ico" type="image/x-icon">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0B6E4F">
   <script>
     (function () {
@@ -403,6 +406,16 @@
         </div>
         <div class="d-flex align-items-center gap-2">
           <button
+            v-if="canInstall"
+            type="button"
+            class="btn btn-header-icon"
+            aria-label="Install app"
+            title="Install app"
+            @click="installApp"
+          >
+            <i class="bi bi-download" aria-hidden="true"></i>
+          </button>
+          <button
             type="button"
             class="btn btn-header-icon"
             :aria-pressed="String(isDark)"
@@ -796,11 +809,47 @@
         };
       }
 
-      const { createApp, ref, reactive, computed, watch } = Vue;
+      const { createApp, ref, reactive, computed, watch, onMounted, onBeforeUnmount } = Vue;
       const { useStorage, useDark, useToggle } = VueUse;
 
       createApp({
         setup() {
+          const canInstall = ref(false);
+          let deferredPrompt = null;
+
+          function onBeforeInstallPrompt(event) {
+            event.preventDefault();
+            deferredPrompt = event;
+            canInstall.value = true;
+          }
+
+          function onAppInstalled() {
+            deferredPrompt = null;
+            canInstall.value = false;
+          }
+
+          async function installApp() {
+            if (!deferredPrompt) return;
+            deferredPrompt.prompt();
+            try {
+              await deferredPrompt.userChoice;
+            } catch (err) {
+              // Ignore prompt dismissal errors
+            }
+            deferredPrompt = null;
+            canInstall.value = false;
+          }
+
+          onMounted(() => {
+            window.addEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+            window.addEventListener("appinstalled", onAppInstalled);
+          });
+
+          onBeforeUnmount(() => {
+            window.removeEventListener("beforeinstallprompt", onBeforeInstallPrompt);
+            window.removeEventListener("appinstalled", onAppInstalled);
+          });
+
           const isDark = useDark({
             selector: "html",
             attribute: "data-bs-theme",
@@ -940,6 +989,8 @@
 
           return {
             monthOptions: MONTH_OPTIONS,
+            canInstall,
+            installApp,
             isDark,
             toggleDark,
             state,
@@ -964,6 +1015,19 @@
           };
         }
       }).mount("#app");
+
+      if (
+        "serviceWorker" in navigator &&
+        (window.location.protocol === "https:" ||
+          window.location.hostname === "localhost" ||
+          window.location.hostname === "127.0.0.1")
+      ) {
+        window.addEventListener("load", () => {
+          navigator.serviceWorker.register("./sw.js").catch(() => {
+            // Ignore service worker registration errors
+          });
+        });
+      }
     })();
   </script>
 </body>
