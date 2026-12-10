@@ -1,4 +1,4 @@
-const CACHE_NAME = "shohag-emi-v2";
+const CACHE_NAME = "shohag-emi-v3";
 
 const LOCAL_ASSETS = [
   "./",
@@ -11,12 +11,29 @@ const LOCAL_ASSETS = [
 ];
 
 const CDN_ASSETS = [
-  "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css",
-  "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css",
-  "https://unpkg.com/vue@3/dist/vue.global.prod.js",
-  "https://unpkg.com/@vueuse/shared/index.iife.min.js",
-  "https://unpkg.com/@vueuse/core/index.iife.min.js",
-  "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+  {
+    url: "https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css",
+    integrity: "sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+  },
+  {
+    url: "https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css",
+    integrity: "sha384-XGjxtQfXaH2tnPFa9x+ruJTuLE3Aa6LhHSWRr1XeTyhezb4abCG4ccI5AkVDxqC+"
+  },
+  {
+    url: "https://unpkg.com/vue@3.5.47/dist/vue.global.prod.js",
+    integrity: "sha384-W2ojk88ZUPvbiuvpgICaVwPJaPCQ75znd7mMIK7bXKpHI77z7qd+ExTAvIcuXJug"
+  },
+  {
+    url: "https://unpkg.com/@vueuse/shared@15.1.0/dist/index.iife.min.js",
+    integrity: "sha384-unONS5MB5a0pUsCAFvvKJLYk+3JHEmrYKWBLArYwyLFNTVEbu7/AGUbik7DxKjPd"
+  },
+  {
+    url: "https://unpkg.com/@vueuse/core@15.1.0/dist/index.iife.min.js",
+    integrity: "sha384-17e07XfojEOHEASi4CCIBEUOf/X1MHvK0kG8XbvwvlSvRN7iDD8+gAK3dW69wO1y"
+  },
+  {
+    url: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+  }
 ];
 
 const CACHEABLE_HOSTS = new Set([
@@ -32,8 +49,13 @@ self.addEventListener("install", (event) => {
     caches.open(CACHE_NAME).then(async (cache) => {
       await cache.addAll(LOCAL_ASSETS);
       await Promise.allSettled(
-        CDN_ASSETS.map(async (url) => {
-          const response = await fetch(url, { mode: "cors" });
+        CDN_ASSETS.map(async ({ url, integrity }) => {
+          const response = await fetch(url, {
+            mode: "cors",
+            credentials: "omit",
+            referrerPolicy: "no-referrer",
+            ...(integrity ? { integrity } : {})
+          });
           if (response && (response.ok || response.type === "opaque")) {
             await cache.put(url, response);
           }
