@@ -399,6 +399,58 @@
       padding: 2px 8px;
     }
 
+    .transfer-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px dashed var(--border-line);
+    }
+
+    .btn-transfer-secondary {
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--border-line);
+      background-color: var(--bg-drawer);
+      color: var(--ink-primary);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      text-decoration: none;
+    }
+
+    .btn-transfer-secondary:hover {
+      border-color: var(--accent-brand);
+      color: var(--accent-brand);
+    }
+
+    .btn-transfer-primary {
+      min-height: 40px;
+      border-radius: 10px;
+      border: 1px solid var(--accent-btn-bg);
+      background-color: var(--accent-btn-bg);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 10px;
+      text-decoration: none;
+    }
+
+    .btn-transfer-primary:hover {
+      background-color: var(--accent-btn-hover);
+      border-color: var(--accent-btn-hover);
+      color: #FFFFFF;
+    }
+
     .btn-header-icon:focus-visible,
     .btn-header-reset:focus-visible,
     .month-btn:focus-visible,
@@ -708,6 +760,26 @@
           <span>Installment total</span>
           <strong style="font-size: 14px; font-weight: 700; color: var(--ink-primary);">{{ formatTaka(result.payableAfterDown) }}</strong>
         </div>
+
+        <div v-if="emiTransferCode" class="transfer-actions">
+          <button
+            type="button"
+            class="btn-transfer-secondary"
+            @click="copyEmiCode"
+          >
+            <i class="bi" :class="codeCopied ? 'bi-check2' : 'bi-clipboard'" aria-hidden="true"></i>
+            <span>{{ codeCopied ? 'Copied!' : 'Copy code' }}</span>
+          </button>
+          <a
+            :href="dueTrackerImportUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn-transfer-primary"
+          >
+            <i class="bi bi-box-arrow-up-right" aria-hidden="true"></i>
+            <span>Open in Due Tracker</span>
+          </a>
+        </div>
       </section>
     </main>
 
@@ -788,6 +860,22 @@
 
       function formatTaka(amount) {
         return "৳ " + currencyFormatter.format(Math.round(amount));
+      }
+
+      function encodeEmiCode(payload) {
+        const json = JSON.stringify(payload);
+        let b64 = "";
+        if (typeof TextEncoder !== "undefined") {
+          const bytes = new TextEncoder().encode(json);
+          let bin = "";
+          for (let i = 0; i < bytes.length; i++) {
+            bin += String.fromCharCode(bytes[i]);
+          }
+          b64 = btoa(bin);
+        } else {
+          b64 = btoa(unescape(encodeURIComponent(json)));
+        }
+        return "EMI1:" + b64;
       }
 
       function createDefaultState() {
@@ -1076,6 +1164,52 @@
             state.value.lmonthPercent
           ));
 
+          const codeCopied = ref(false);
+          let copyResetTimer = null;
+
+          const emiTransferCode = computed(() => {
+            if (result.value.isOverDown || result.value.payableAfterDown <= 0) return "";
+            return encodeEmiCode({
+              v: 1,
+              mp: Math.round(marketPriceNum.value),
+              dp: Math.round(downPaymentNum.value),
+              rem: Math.round(result.value.remaining),
+              rate: Number(activeRate.value) || 0,
+              chg: Math.round(result.value.charge),
+              tp: Math.round(result.value.totalPrice),
+              due: Math.round(result.value.payableAfterDown),
+              m: state.value.selectedMonths,
+              lp: Number(state.value.lmonthPercent) || 0,
+              typ: Math.round(result.value.typicalMonth),
+              lst: Math.round(result.value.lastMonth),
+              sch: result.value.schedule.map((amt) => Math.round(amt))
+            });
+          });
+
+          const dueTrackerImportUrl = computed(() => {
+            if (!emiTransferCode.value) return "https://root-96.github.io/shohag-shop-emi/";
+            return "https://root-96.github.io/shohag-shop-emi/#emi=" + encodeURIComponent(emiTransferCode.value);
+          });
+
+          async function copyEmiCode() {
+            if (!emiTransferCode.value) return;
+            try {
+              await navigator.clipboard.writeText(emiTransferCode.value);
+            } catch (err) {
+              const ta = document.createElement("textarea");
+              ta.value = emiTransferCode.value;
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              document.body.removeChild(ta);
+            }
+            codeCopied.value = true;
+            if (copyResetTimer) clearTimeout(copyResetTimer);
+            copyResetTimer = setTimeout(() => {
+              codeCopied.value = false;
+            }, 2000);
+          }
+
           watch(
             state,
             (val) => {
@@ -1182,6 +1316,10 @@
             lmonthDisplayText,
             downPercentHint,
             result,
+            emiTransferCode,
+            dueTrackerImportUrl,
+            codeCopied,
+            copyEmiCode,
             formatTaka,
             formatRateText,
             onMarketPriceInput,
